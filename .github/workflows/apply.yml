@@ -1,0 +1,36 @@
+name: Apply - OIDC #Nombre del workflow
+
+on: # Especifican los eventos que activan la ejecución del workflow
+    push: # Se ejecuta automaticamente al hacer push
+        branches: [ main ] # Restringe le ejecucion automatica a la rama main
+    workflow_dispatch:  # permite ejecutar el workflow de forma manual
+
+permissions: # Configura los permisos de seguridad del github
+    id-token: write # Permite solicitar el token JWT para la autenticacion OIDC
+    contents: read # Otorga permisos de lectura para clonar el repositorio
+
+jobs: # Lista de trabajos de ejecucion del workflow
+    terraform-apply: # Indentificador unico para el trabajo de despliegue
+        runs-on: ubuntu-latest # Indica que se ejecutara en una maquina virtual ubuntu
+
+        steps: # Lista secuencial de comandos y acciones a aejecutar
+            - name: Checkout # Nombre del paso para descargar el codigo
+              uses: actions/checkout@v4 # Accion oficial de git hub para clonar el repositorio
+
+            - name: Configurar credenciales AWS via OIDC # Nombre del paso para la autenticacion 
+              uses: aws-actions/configure-aws-credentials@v4 # Accion oficial de AWS para gestionar credenciales
+              with: # Parametros requeridos por la accion de aws
+                role-to-assume: arn:aws:iam::720472223188:role/github-actions-oidc-role # ARN del rol de IAM a asumir
+                aws-region: us-east-1 # Region donde se desplegaran los recursos
+
+            - name: Setup Terraform 
+              uses: hashicorp/setup-terraform@v3
+
+            - name: Terraform init
+              run: terraform init
+
+            - name: Terraform Plan
+              run: terraform plan
+
+            - name: Terraform Apply
+              run: terraform apply -auto-approve
